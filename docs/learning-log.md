@@ -3,7 +3,7 @@
 > 实验日期：2026-12-21  
 > 文档整理日期：2026-12-25  
 > 项目目录：`E:\yolo-crack`  
-> 当前状态：阶段 0–4 已完成；GitHub 仓库已推送。阶段 5（FGSM/PGD）尚未开始。
+> 当前状态：阶段 0–5 已完成（阶段 5 是验证集上的白盒 FGSM/PGD 入门评估，不是完整对抗鲁棒性证明）。
 >
 > **主评估协议（2026-12-25 确定）：** 固定 640×640 输入、`rect=False`，其余沿用 Ultralytics 验证默认设置。此前默认 `rect=True` 得到的较高指标保留为辅助记录（见 4.1、4.3），不与主协议混用。
 
@@ -20,7 +20,7 @@
 | 2 数据 | 下载建筑裂缝数据集，把 COCO 标注转成 YOLO 标注并校验 | 2134 张图，全部有合法标签 |
 | 3 微调 | 先跑 3 轮冒烟，再正式跑 30 轮 | 训练完成，保存了 `best.pt`；只在验证集上得到指标 |
 | 4 评估与交付 | 测试集评估、ONNX、Git/README | 已完成：主协议验证/测试、ONNX 一致性、README、两次提交、GitHub 推送 |
-| 5 对抗评估 | FGSM/PGD 入门 | **尚未开始** |
+| 5 对抗评估 | 白盒 FGSM/PGD 入门（验证集） | 已有 ε 与指标变化；白盒示例，不是鲁棒性保证 |
 
 ### 当前主成绩单：固定 640×640（`rect=False`）
 
@@ -808,9 +808,85 @@ yolo val task=detect model="E:/yolo-crack/runs/detect/crack_v8n_e30/weights/best
 - [x] 创建 GitHub 远程仓库并推送 `main`；
 - [ ] 把后续步骤继续补进本文档。
 
-### 阶段 5：FGSM/PGD（尚未开始）
+### 阶段 5：FGSM/PGD 对抗样本入门（已完成）
 
-还没有做任何对抗样本实验，也没有任何 ε 或指标变化数据。以后即使先用 CIFAR-10 分类模型讲清 FGSM 原理，也必须明确标注那是“原理演示”，不能写成“YOLO 裂缝检测对抗鲁棒性结果”。
+> **范围声明：** 本阶段只做了验证集上的**白盒、无目标、L∞ 像素扰动**入门实验；没有做防御或对抗训练，也没有做黑盒/迁移攻击、JPEG 压缩、缩放或物理世界测试。下面的数字是“该模型在该威胁模型下的表现”，不能写成“模型具备或完全不具备对抗鲁棒性”的全面结论。
+
+#### 5.1 先弄懂 FGSM/L∞
+
+- **对抗样本**：在输入图片上做很小扰动，让模型输出变差，而不改变模型权重。
+- **FGSM（Fast Gradient Sign Method）**：只根据损失对输入像素的梯度方向，走一步：
+
+```text
+δ = ε · sign(∇ₓ L(f(x), y))
+x_adv = clip(x + δ, 0, 1)
+```
+
+  - `x`：归一化到 0—1 的输入图片；`y`：真实标签；
+  - `∇ₓL`：检测损失对输入像素的梯度；
+  - `ε`：L∞ 扰动上限。`ε=2/255` 表示每个像素通道最多改变 2 个灰度级；
+  - 这里的 `clip` 是为了让像素仍在 0—1 范围内。
+- **PGD**：多步版。每步走 `α` 后把结果投影回 `|δ|∞ ≤ ε` 的范围内；它多次在新位置重新求梯度，通常比一步 FGSM 更强。
+- **白盒**：攻击者知道模型结构和权重，能计算梯度。**黑盒**（只能查询输出）不在本次实验范围。
+- 我们直接对 YOLO 的检测损失（box + cls + dfl 加权）对输入求梯度，没有改用 CIFAR-10 分类替代。没有使用 `torchattacks` 库，因为该类库主要面向分类 logits；这里采用 PyTorch 自动微分的等价手写实现。
+
+**小纠错：** 最初回答 `ε=4/255` 是 1 个灰度级，实际是 **4 个灰度级**；`1/255` 才是 1 个灰度级。之后已纠正。
+
+#### 5.2 FGSM：ε 与验证集指标
+
+脚本：`scripts/fgsm_yolo.py`。对验证集 433 张图逐批计算 YOLO 检测损失，只让输入图片 `x` 参与求梯度，冻结模型参数；`x_adv` 保存为 PNG，后接同一固定 640×640（`rect=False`）验证协议。先跑 `ε=2/255`：
+
+```text
+python scripts\fgsm_yolo.py --eps255 2 --out runs/adversarial/fgsm_e2
+```
+
+实际验证结果：
+
+| 条件（验证集 433 张） | P | R | mAP50 | mAP50-95 |
+|---|---:|---:|---:|---:|
+| 干净图 | 0.979 | 0.966 | 0.986 | 0.569 |
+| FGSM ε=2/255 | 0.788 | 0.797 | 0.766 | 0.256 |
+
+`ε=2/255` 使 mAP50-95 从 0.569 降到 0.256（绝对降 0.313，约 55%），说明“很小但精心计算的输入扰动”就能显著破坏模型检测结果。
+
+同一脚本还测试了不同 ε（全部为验证集 433 张、同协议）：
+
+| 条件 | P | R | mAP50 | mAP50-95 |
+|---|---:|---:|---:|---:|
+| 干净图 | 0.979 | 0.966 | 0.986 | 0.569 |
+| FGSM ε=0.5/255 | 0.879 | 0.882 | 0.869 | 0.338 |
+| FGSM ε=1/255 | 0.835 | 0.841 | 0.820 | 0.293 |
+| FGSM ε=2/255 | 0.788 | 0.797 | 0.766 | 0.256 |
+| FGSM ε=4/255 | 0.763 | 0.781 | 0.750 | 0.247 |
+| FGSM ε=8/255 | 0.783 | 0.790 | 0.776 | 0.255 |
+
+总体是 ε 越大性能越差；4→8 出现小幅回升，属于单步梯度攻击在具体数据上的非单调波动，不改变“攻击明显破坏性能”的结论，也不宜过度解读。
+
+#### 5.3 PGD：同 ε 下更强
+
+脚本：`scripts/pgd_yolo.py`。与 FGSM 用同一个检测损失和同一 ε；设置 `ε=2/255`、步长 `α=0.5/255`、10 步，从干净图开始做确定性多步优化；每步后投影回 `|δ|∞ ≤ ε` 和 `[0,1]`。运行：
+
+```text
+python scripts\pgd_yolo.py --eps255 2 --alpha255 0.5 --steps 10 --out runs/adversarial/pgd_e2_s10
+```
+
+实际验证结果：
+
+| 条件（验证集 433 张） | P | R | mAP50 | mAP50-95 |
+|---|---:|---:|---:|---:|
+| 干净图 | 0.979 | 0.966 | 0.986 | 0.569 |
+| FGSM ε=2/255（1 步） | 0.788 | 0.797 | 0.766 | 0.256 |
+| PGD ε=2/255（α=0.5/255，10 步） | 0.0943 | 0.115 | 0.028 | 0.00389 |
+
+同样 ε 预算下，PGD 把 mAP50-95 从 0.256 进一步压到 0.00389（几乎归零），说明重复多步并在每步投影回 ε 范围可以找到更强的对抗扰动。**强度不是来自更大的 ε**，而是来自更充分地优化同一个 ε 范围内的扰动。
+
+#### 5.4 边界、复现和分析
+
+- 所有对抗实验都在**验证集**，测试集没有参与；
+- 这是**白盒、无目标**攻击。自然图像/真实相机流程里的 JPEG 压缩、缩放、图像采集、物理补丁等未测试；
+- 没有做对抗训练或任何防御，不能把结果解读为“YOLO 天生不安全”或“没有防御方法”；
+- 本次没有使用 `torchattacks` 或 CIFAR-10 替代，而是对 YOLO 检测损失直接做 PyTorch 梯度攻击；
+- 可复现命令见第 5.9 节；对抗数据集保存在 `runs\adversarial\`（不纳入 Git）。
 
 ---
 
@@ -855,6 +931,11 @@ yolo val task=detect model="E:/yolo-crack/runs/detect/crack_v8n_e30/weights/best
 | overfitting（过拟合） | 训练集表现好但验证/测试变差，泛化能力下降 | 把习题答案背下来了，但没真正学会 |
 | best.pt / last.pt | Ultralytics 保存的最佳验证表现权重 / 最后一轮权重 | 选“月考最好那次的笔记” / “最后一次的笔记” |
 | 数据泄漏 | 测试或验证信息以不该有的方式进入了训练/调参过程 | 相当于考前无意看到了真题答案，使成绩虚高 |
+| 对抗样本 | 对输入加入精心设计的微小扰动，使模型输出发生错误的样本 | 图片只改了一点点，人看着没大变化，模型却容易看错 |
+| FGSM | Fast Gradient Sign Method：沿损失对输入的梯度符号走一步 | 看“往哪个方向改像素最容易让模型出错”，每个像素改到允许上限 |
+| PGD | Projected Gradient Descent：多步梯度的对抗攻击，每步后投影回 ε 球内 | 不是只撞一下，而是每步调整、再限制扰动不超上限，通常更强 |
+| L∞ 范数 / ε | 所有像素通道中最大改变量的上界 | 每个通道最多改几个灰度级；如 ε=2/255 就是最多改 2 级 |
+| 白盒攻击 / 黑盒攻击 | 白盒知道模型结构与权重并能求梯度；黑盒仅能查询输入输出 | 白盒像“看得到参考答案和出题规律”，黑盒只能反复问模型 |
 
 ### 现在可以对外怎么说
 
@@ -862,7 +943,9 @@ yolo val task=detect model="E:/yolo-crack/runs/detect/crack_v8n_e30/weights/best
 
 > 本项目基于公开的建筑裂缝目标检测数据集，将 COCO 标注转换为 YOLO 格式，基于 COCO 预训练 YOLOv8n 进行了 30 个 epoch 的微调。在固定 640×640（`rect=False`）的评估协议下，模型对 `crack` 类的 433 张验证集结果为 Precision 0.979、Recall 0.966、mAP50 0.986、mAP50-95 0.569；211 张测试集结果为 Precision 0.970、Recall 0.931、mAP50 0.971、mAP50-95 0.519。同协议下导出的 ONNX 模型与 PyTorch 验证结果一致。外部数据与真实工程现场尚未验证，暂不能作为工程部署依据；引用指标时必须注明评估协议。
 
-避免写成“mAP 99% 的混凝土裂缝检测系统”“已达到工程应用”“能测裂缝宽度”“具备对抗鲁棒性”等没有证据的结论。
+> 在同一验证集上，我们还做了白盒 FGSM/PGD 输入扰动入门评估：ε=2/255 时，FGSM 把 mAP50-95 从 0.569 降到 0.256，10 步 PGD 进一步降到 0.00389。该结果只说明本模型在**白盒、无目标、L∞ 限制**下容易受到攻击，没有做防御或外部真实场景测试。
+
+避免写成“mAP 99% 的混凝土裂缝检测系统”“已达到工程应用”“能测裂缝宽度”“具备对抗鲁棒性”或“模型已全面被攻破”等没有证据的结论。
 
 ### 自查题
 
@@ -876,6 +959,12 @@ yolo val task=detect model="E:/yolo-crack/runs/detect/crack_v8n_e30/weights/best
    用原本 80 类的预训练模型时，把分类输出层替换成 1 类（`crack`）的检测头。
 5. **什么现象提示过拟合？**  
    训练损失持续下降，但验证损失开始上升、验证集 mAP 停止提升或下降。
+6. **FGSM 和 PGD 都限制 `ε=2/255`，为什么 PGD 更强？**  
+   PGD 不是只走一步，而是在同一个 ε 范围内反复计算当前点的梯度并小步更新、投影，能更充分地增大检测损失。
+7. **同 ε 下 PGD 的 mAP50-95 更低，是否说明 ε 变大了？**  
+   不是。ε 都是 2/255；差别来自优化步数和算法，不是扰动预算变大。
+8. **白盒攻击成功，能否直接推出黑盒也能攻破？**  
+   不能。白盒攻击者知道模型权重并可使用梯度；黑盒只能查询输出，威胁模型不同，需要另行实验。
 
 ---
 
@@ -952,6 +1041,25 @@ yolo export model="E:/yolo-crack/runs/detect/crack_v8n_e30/weights/best.pt" form
 ```text
 cd /d E:\yolo-crack
 yolo val task=detect model="E:/yolo-crack/runs/detect/crack_v8n_e30/weights/best.onnx" data="E:/yolo-crack/datasets/crack_yolo/data.yaml" split=test imgsz=640 batch=8 device=cpu workers=2 rect=False project="E:/yolo-crack/runs/eval" name=onnx_test_e30_fixed640
+```
+
+### 5.9 对抗样本评估（白盒，验证集；2026-12-25 已执行）
+
+FGSM（ε=2/255）：
+
+```text
+cd /d E:\yolo-crack
+python scripts\fgsm_yolo.py --eps255 2 --out runs/adversarial/fgsm_e2
+yolo detect val model="E:/yolo-crack/runs/detect/crack_v8n_e30/weights/best.pt" data="E:/yolo-crack/runs/adversarial/fgsm_e2/data.yaml" split=val imgsz=640 batch=8 device=0 workers=2 rect=False project="E:/yolo-crack/runs/adversarial" name="fgsm_val_e2"
+```
+
+把 `--eps255` 替换为 `0.5 / 1 / 4 / 8`（并为 `--out` 用不同目录名）可复现 ε 扫描。
+
+PGD（ε=2/255，α=0.5/255，10 步）：
+
+```text
+python scripts\pgd_yolo.py --eps255 2 --alpha255 0.5 --steps 10 --out runs/adversarial/pgd_e2_s10
+yolo detect val model="E:/yolo-crack/runs/detect/crack_v8n_e30/weights/best.pt" data="E:/yolo-crack/runs/adversarial/pgd_e2_s10/data.yaml" split=val imgsz=640 batch=8 device=0 workers=2 rect=False project="E:/yolo-crack/runs/adversarial" name="pgd_val_e2_s10"
 ```
 
 ---
