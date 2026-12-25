@@ -20,6 +20,15 @@
 
 > 评估协议说明：Ultralytics 对 `.pt` 的验证默认使用 `rect=True`，在本实验的 `imgsz=640` 下实际批形状会变成 672×672（640 内容加填充），得到另一组更高的指标（验证集 mAP50-95=0.689；测试集=0.691）。它对非 PyTorch 格式强制 `rect=False`，因此与上表的固定 640×640 主协议不是同一设置。两组数字不能混用；详见学习记录 4.1–4.4。ONNX 验证在 CPUExecutionProvider 上完成，GPU 加速速度未评估。
 
+## 示例结果
+
+![测试集单张示例：模型预测一个 crack 框，置信度约 0.84](docs/images/demo_prediction.jpg)
+
+- 图片来源：测试集 `crack-1183-_jpg.rf.ce57a1383cf6070ad9add3a442f6091a.jpg`；
+- 使用最终 `best.pt`，`imgsz=640`、`conf=0.25`、`iou=0.7` 预测，得到 1 个 `crack` 框，置信度约 0.845（图中显示 0.84）；
+- **这是挑选出的单张定性示例，不能代表整体性能**；整体指标见上方结果表。
+- 数据许可与署名见下节（CC BY 4.0）。
+
 ## 数据集与许可
 
 - 数据集：Crack Detection Dataset v2（建筑裂缝），作者 António Raimundo。
@@ -35,7 +44,9 @@
 ├─ README.md
 ├─ requirements.txt
 ├─ docs/
-│  └─ learning-log.md
+│  ├─ learning-log.md
+│  └─ images/
+│     └─ demo_prediction.jpg
 ├─ scripts/
 │  ├─ coco_to_yolo.py
 │  └─ check_yolo_labels.py

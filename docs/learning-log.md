@@ -777,6 +777,15 @@ yolo val task=detect model="E:/yolo-crack/runs/detect/crack_v8n_e30/weights/best
 - 新建 `requirements.txt`，写入 PyTorch cu128 索引与实测版本：torch 2.7.1+cu128、torchvision 0.22.1+cu128、ultralytics 8.4.251、onnx 1.24.0、onnxruntime-gpu 1.26.0、onnxslim 0.1.101；`pip install --dry-run -r requirements.txt` 解析通过；
 - 此时 `git status --short` 显示：`.gitignore`、`README.md`、`docs/`、`requirements.txt`、`scripts/` 为未跟踪文件；未出现数据集、`runs/`、权重或 ONNX。
 
+#### 4.7 首次提交与最终模型演示（2026-12-25）
+
+- 使用公开的 GitHub handle `Megumin1127` 与 GitHub noreply 邮箱作为提交作者，未使用私人邮箱；
+- 暂存 6 个文本文件：`.gitignore`、`README.md`、`docs/learning-log.md`、`requirements.txt`、`scripts/check_yolo_labels.py`、`scripts/coco_to_yolo.py`；没有数据、权重或运行产物；
+- 第一次提交：`629a85a`（`main` 的 root commit），提交信息为 `feat: initialize reproducible YOLOv8 crack detection project`，6 files changed、1320 insertions；`git status --short` 为空；
+- 从测试集取 `crack-1183-_jpg.rf.ce57a1383cf6070ad9add3a442f6091a.jpg`，用最终 `best.pt` 在 `imgsz=640, conf=0.25, iou=0.7` 下预测：1 个 `crack` 框，置信度约 0.845（图上显示 `crack 0.84`），框覆盖画面中的斜向裂缝；
+- 说明：命令行中相对路径 `project=docs/images` 被 Ultralytics 解析到了 `runs/detect/docs/images/demo/`；随后将标注图复制到 `docs/images/demo_prediction.jpg`，并在 README 的“示例结果”中引用。**这是一张挑选出的定性示例图，不代表整体性能**；
+- 以上新增的示例图、README 修改和学习记录更新尚待第二次提交。
+
 **阶段 4 剩余待办**
 
 - [ ] 可选：查看混淆矩阵和错误样例，补充固定的误差分析；
@@ -786,7 +795,9 @@ yolo val task=detect model="E:/yolo-crack/runs/detect/crack_v8n_e30/weights/best
 - [x] 统一主评估协议与指标表（待写入 README）；
 - [x] 初始化 Git 仓库并配置 `.gitignore`；
 - [x] 编写 `requirements.txt`、README 和仓库内 docs；
-- [ ] 配置 Git 身份并完成首次提交；
+- [x] 配置 Git 身份并完成首次提交；
+- [x] 用最终 `best.pt` 对一张测试图做定性演示并保存标注图；
+- [ ] 把示例图与文档更新纳入第二次提交，并创建 GitHub 远程仓库推送；
 - [ ] 把后续步骤继续补进本文档。
 
 ### 阶段 5：FGSM/PGD（尚未开始）
