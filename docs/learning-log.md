@@ -790,7 +790,7 @@ yolo val task=detect model="E:/yolo-crack/runs/detect/crack_v8n_e30/weights/best
 
 - GitHub 用户名：`Megumin1127`；仓库：<https://github.com/Megumin1127/yolov8-crack-detection>（Public）；
 - 本地添加远程 `origin` 后，`git push -u origin main` 成功，远程分支 `main` 跟踪 `origin/main`；
-- 本地 HEAD 与远程 `refs/heads/main` 都是 `95f3024`；`git status --short` 为空；
+- 首次推送的 `main` 与远程一致为 `95f3024`；随后又提交并推送了只更新学习记录的 `d4f508e`（`docs: record GitHub publication`），当前本地与远程 `refs/heads/main` 都是 `d4f508e`，`git status --short` 为空；
 - 仓库中只有源代码、README、`docs/learning-log.md`、示例图和 `requirements.txt` 等小文本/小图文件；数据、权重、ONNX 和 `runs/` 继续不进入 Git。
 
 **阶段 4 剩余待办**
