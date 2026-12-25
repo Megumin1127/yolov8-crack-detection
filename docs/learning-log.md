@@ -18,8 +18,8 @@
 | 0 环境 | 建 conda 虚拟环境，安装 PyTorch 和 ultralytics | GPU 环境可用 |
 | 1 预训练推理 | 用 COCO 预训练的 `yolov8n.pt` 推理 `bus.jpg` | 单图推理链路跑通；此时还不认识“裂缝” |
 | 2 数据 | 下载建筑裂缝数据集，把 COCO 标注转成 YOLO 标注并校验 | 2134 张图，全部有合法标签 |
-| 3 微调 | 先跑 3 轮冒烟，再正式跑 30 轮 | 训练完成，保存了 `best.pt`；只在验证集上得到指标 |
-| 4 评估与交付 | 测试集评估、ONNX、Git/README | 已完成：主协议验证/测试、ONNX 一致性、README、两次提交、GitHub 推送 |
+| 3 微调 | 先跑 3 轮冒烟，再正式跑 30 轮 | 训练完成，保存了 `best.pt`；随后在验证集/测试集评估（见阶段 4） |
+| 4 评估与交付 | 测试集评估、ONNX、Git/README | 已完成：主协议验证/测试、ONNX 一致性、README、GitHub 推送 |
 | 5 对抗评估 | 白盒 FGSM/PGD 入门（验证集） | 已有 ε 与指标变化；白盒示例，不是鲁棒性保证 |
 
 ### 当前主成绩单：固定 640×640（`rect=False`）
@@ -806,7 +806,7 @@ yolo val task=detect model="E:/yolo-crack/runs/detect/crack_v8n_e30/weights/best
 - [x] 用最终 `best.pt` 对一张测试图做定性演示并保存标注图；
 - [x] 把示例图与文档更新纳入第二次提交；
 - [x] 创建 GitHub 远程仓库并推送 `main`；
-- [ ] 把后续步骤继续补进本文档。
+- [x] 把后续步骤继续补进本文档。
 
 ### 阶段 5：FGSM/PGD 对抗样本入门（已完成）
 
