@@ -1,0 +1,26 @@
+# Python / editor
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.vscode/
+.idea/
+
+# Datasets (third-party; download separately)
+datasets/
+
+# Model weights and exported models (large binaries)
+*.pt
+*.pth
+*.onnx
+*.engine
+*.torchscript
+
+# Ultralytics run outputs (plots, caches, weights)
+runs/
+
+# Downloaded sample image
+bus.jpg
+
+# Caches
+*.cache
