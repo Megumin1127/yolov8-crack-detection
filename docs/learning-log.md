@@ -3,7 +3,7 @@
 > 实验日期：2026-12-21  
 > 文档整理日期：2026-12-25  
 > 项目目录：`E:\yolo-crack`  
-> 当前状态：阶段 0–3 已完成；阶段 4 进行中——主评估协议下的验证/测试评估与 ONNX 导出、一致性核对已完成；Git 仓库与 README 尚未开始。
+> 当前状态：阶段 0–4 已完成；GitHub 仓库已推送。阶段 5（FGSM/PGD）尚未开始。
 >
 > **主评估协议（2026-12-25 确定）：** 固定 640×640 输入、`rect=False`，其余沿用 Ultralytics 验证默认设置。此前默认 `rect=True` 得到的较高指标保留为辅助记录（见 4.1、4.3），不与主协议混用。
 
@@ -19,7 +19,7 @@
 | 1 预训练推理 | 用 COCO 预训练的 `yolov8n.pt` 推理 `bus.jpg` | 单图推理链路跑通；此时还不认识“裂缝” |
 | 2 数据 | 下载建筑裂缝数据集，把 COCO 标注转成 YOLO 标注并校验 | 2134 张图，全部有合法标签 |
 | 3 微调 | 先跑 3 轮冒烟，再正式跑 30 轮 | 训练完成，保存了 `best.pt`；只在验证集上得到指标 |
-| 4 评估与交付 | 测试集评估、ONNX、Git/README | 主协议验证/测试评估、ONNX 导出一致性已完成；Git/README 尚未开始 |
+| 4 评估与交付 | 测试集评估、ONNX、Git/README | 已完成：主协议验证/测试、ONNX 一致性、README、两次提交、GitHub 推送 |
 | 5 对抗评估 | FGSM/PGD 入门 | **尚未开始** |
 
 ### 当前主成绩单：固定 640×640（`rect=False`）
@@ -784,7 +784,14 @@ yolo val task=detect model="E:/yolo-crack/runs/detect/crack_v8n_e30/weights/best
 - 第一次提交：`629a85a`（`main` 的 root commit），提交信息为 `feat: initialize reproducible YOLOv8 crack detection project`，6 files changed、1320 insertions；`git status --short` 为空；
 - 从测试集取 `crack-1183-_jpg.rf.ce57a1383cf6070ad9add3a442f6091a.jpg`，用最终 `best.pt` 在 `imgsz=640, conf=0.25, iou=0.7` 下预测：1 个 `crack` 框，置信度约 0.845（图上显示 `crack 0.84`），框覆盖画面中的斜向裂缝；
 - 说明：命令行中相对路径 `project=docs/images` 被 Ultralytics 解析到了 `runs/detect/docs/images/demo/`；随后将标注图复制到 `docs/images/demo_prediction.jpg`，并在 README 的“示例结果”中引用。**这是一张挑选出的定性示例图，不代表整体性能**；
-- 以上新增的示例图、README 修改和学习记录更新尚待第二次提交。
+- 第二次提交：`95f3024`，提交信息 `docs: add demo prediction example`，变更 3 个文件（README、学习记录、示例图）。
+
+#### 4.8 GitHub 远程仓库（2026-12-25）
+
+- GitHub 用户名：`Megumin1127`；仓库：<https://github.com/Megumin1127/yolov8-crack-detection>（Public）；
+- 本地添加远程 `origin` 后，`git push -u origin main` 成功，远程分支 `main` 跟踪 `origin/main`；
+- 本地 HEAD 与远程 `refs/heads/main` 都是 `95f3024`；`git status --short` 为空；
+- 仓库中只有源代码、README、`docs/learning-log.md`、示例图和 `requirements.txt` 等小文本/小图文件；数据、权重、ONNX 和 `runs/` 继续不进入 Git。
 
 **阶段 4 剩余待办**
 
@@ -797,7 +804,8 @@ yolo val task=detect model="E:/yolo-crack/runs/detect/crack_v8n_e30/weights/best
 - [x] 编写 `requirements.txt`、README 和仓库内 docs；
 - [x] 配置 Git 身份并完成首次提交；
 - [x] 用最终 `best.pt` 对一张测试图做定性演示并保存标注图；
-- [ ] 把示例图与文档更新纳入第二次提交，并创建 GitHub 远程仓库推送；
+- [x] 把示例图与文档更新纳入第二次提交；
+- [x] 创建 GitHub 远程仓库并推送 `main`；
 - [ ] 把后续步骤继续补进本文档。
 
 ### 阶段 5：FGSM/PGD（尚未开始）
