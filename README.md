@@ -2,8 +2,6 @@
 
 本项目在公开的 building-cracks 建筑裂缝目标检测数据集上，对 COCO 预训练的 YOLOv8n 进行 30 个 epoch 的微调，并将最终权重导出为 ONNX；另外在验证集上做了一个白盒 FGSM/PGD 输入扰动的入门评估。目标是把训练、评估、导出和对抗评估流程如实跑通并可复现，不追求 SOTA，也不用于工程部署。
 
-详细中文步骤记录：[docs/learning-log.md](docs/learning-log.md)
-
 ## 结果摘要
 
 主评估协议：固定 640×640 输入，`rect=False`，其余使用 Ultralytics 验证默认阈值。数据只有 1 个类别：`crack`。
@@ -18,7 +16,7 @@
 - ONNX 模型：`runs/detect/crack_v8n_e30/weights/best.onnx`（opset 12，输入 640×640，不纳入 Git）。
 - 同协议验证集下 ONNX 与 PyTorch 结果一致：P=0.979、R=0.966、mAP50=0.986、mAP50-95=0.569。
 
-> 评估协议说明：Ultralytics 对 `.pt` 的验证默认使用 `rect=True`，在本实验的 `imgsz=640` 下实际批形状会变成 672×672（640 内容加填充），得到另一组更高的指标（验证集 mAP50-95=0.689；测试集=0.691）。它对非 PyTorch 格式强制 `rect=False`，因此与上表的固定 640×640 主协议不是同一设置。两组数字不能混用；详见学习记录 4.1–4.4。ONNX 验证在 CPUExecutionProvider 上完成，GPU 加速速度未评估。
+> 评估协议说明：Ultralytics 对 `.pt` 的验证默认使用 `rect=True`，在本实验的 `imgsz=640` 下实际批形状会变成 672×672（640 内容加填充），得到另一组更高的指标（验证集 mAP50-95=0.689；测试集=0.691）。它对非 PyTorch 格式强制 `rect=False`，因此与上表的固定 640×640 主协议不是同一设置。两组数字不能混用。ONNX 验证在 CPUExecutionProvider 上完成，GPU 加速速度未评估。
 
 ## 示例结果
 
@@ -44,7 +42,6 @@
 ├─ README.md
 ├─ requirements.txt
 ├─ docs/
-│  ├─ learning-log.md
 │  └─ images/
 │     └─ demo_prediction.jpg
 ├─ scripts/
